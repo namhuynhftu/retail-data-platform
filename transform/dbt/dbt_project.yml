@@ -1,0 +1,37 @@
+name: retail
+version: "1.0.0"
+profile: retail
+config-version: 2
+
+model-paths: ["models"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# NOTE: silver/gold are dropped by `make stage` BEFORE dbt starts, not by an on-run-start
+# hook. dbt builds its relation cache at startup; dropping schemas from inside a hook
+# invalidates that cache mid-run and every view then fails with
+# "View with name stg_x does not exist! Did you mean stg_x__dbt_tmp?".
+
+# Medallion architecture on DuckDB:
+#   bronze  — raw, loaded from the MinIO lake by ingestion/load_to_warehouse.py
+#   silver  — light transforms (rename / cast / dedupe)        [staging models]
+#   gold    — business logic (facts, dims, metrics)            [marts models]
+models:
+  retail:
+    staging:
+      +materialized: view
+      +schema: silver
+    intermediate:
+      +materialized: ephemeral
+    marts:
+      +materialized: table
+      +schema: gold
+
+vars:
+  # Schema where the bronze tables live (created by the warehouse loader).
+  bronze_schema: "bronze"

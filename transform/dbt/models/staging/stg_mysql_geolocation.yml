@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: stg_mysql_geolocation
+    description: >
+      Silver: cleaned Brazilian zip-code-prefix geolocation lookup
+      (grain = one row per source geolocation record; a zip prefix may repeat).
+    columns:
+      - name: zip_code_prefix
+        description: Brazilian zip code prefix (join key to customers/sellers).
+        tests: [not_null]
+      - name: latitude
+      - name: longitude
+      - name: city
+      - name: state

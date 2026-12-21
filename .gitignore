@@ -1,0 +1,39 @@
+.venv/
+target/
+warehouse/
+dbt_packages/
+logs/
+*.duckdb
+.user.yml
+.DS_Store
+.env
+__pycache__/
+# GENERATED DATA — never committed. `make sources` regenerates every source system
+# deterministically from the seeded world, so the CSVs are build output, not source code.
+data-sources/google-drive/
+data-sources/raw/
+data-sources/crm/
+data-sources/ads/
+data-sources/ecom/
+data-sources/erp/
+data-sources/wms/
+data-sources/support/
+data-sources/pricing/
+data-sources/ga4/
+data-sources/market/
+data-sources/config/
+# Belt and braces: no generated CSV anywhere under data-sources/.
+data-sources/**/*.csv
+secrets/
+secret/
+.pytest_cache/
+
+# Local agent harness / notes — never part of the shipped project.
+.claude/
+AGENTS.md
+LOOP.md
+STATE.md
+loop-*.md
+
+# Published by `make transform` (transform/publish_warehouse.py) — build output.
+transform/dbt/warehouse.json

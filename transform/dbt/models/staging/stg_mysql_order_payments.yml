@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: stg_mysql_order_payments
+    description: "Silver: one row per payment record (grain = order_id + payment_sequential)."
+    columns:
+      - name: order_id
+        description: FK to stg_orders.
+        tests: [not_null]
+      - name: payment_sequential
+        tests: [not_null]
+      - name: payment_type
+      - name: payment_value

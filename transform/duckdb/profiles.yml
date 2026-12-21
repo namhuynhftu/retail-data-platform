@@ -1,0 +1,10 @@
+retail:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', 'retail.duckdb') }}"
+      # Models pick their medallion schema via +schema (silver / gold). The
+      # generate_schema_name macro uses those names verbatim. This is the
+      # fallback for any model without a custom schema.
+      schema: main

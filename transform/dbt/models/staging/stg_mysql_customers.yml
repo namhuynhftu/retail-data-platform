@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: stg_mysql_customers
+    description: "Silver: one cleaned row per customer."
+    columns:
+      - name: customer_id
+        description: Primary key (per-order customer record).
+        tests: [not_null, unique]
+      - name: customer_unique_id
+        description: Stable identity across orders.
+        tests: [not_null]
+      - name: zip_code_prefix
+      - name: city
+      - name: state

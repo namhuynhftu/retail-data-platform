@@ -1,0 +1,4 @@
+# Root build context is only used by the market image, which needs just the lockfile.
+*
+!pyproject.toml
+!uv.lock

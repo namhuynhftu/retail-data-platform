@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: stg_mysql_order_reviews
+    description: "Silver: one cleaned row per review."
+    columns:
+      - name: review_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: order_id
+        description: FK to stg_orders.
+        tests: [not_null]
+      - name: review_score
+      - name: review_created_at
+      - name: review_answered_at

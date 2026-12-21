@@ -1,0 +1,17 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+  - repo: local
+    hooks:
+      - id: sqlfluff-parse
+        name: sqlfluff parse (dbt SQL)
+        entry: bash -c 'for f in "$@"; do uv run sqlfluff parse "$f" >/dev/null || exit 1; done' --
+        language: system
+        files: ^transform/.*\.sql$
+      - id: check-boundaries
+        name: repo boundaries
+        entry: bash .github/check_boundaries.sh
+        language: system
+        pass_filenames: false

@@ -1,0 +1,48 @@
+[project]
+name = "retail-data-platform"
+version = "0.1.0"
+description = "Retail data platform: twelve source systems -> MinIO lake -> DuckDB medallion warehouse (contracted gold)"
+requires-python = ">=3.11"
+
+# Single consolidated environment so every contributor runs the same deps.
+# Create it with:  uv sync
+dependencies = [
+    # Host dev env only — the pipeline RUNS in Docker (orchestration/Dockerfile is the
+    # manifest that governs the runtime). These cover lint and running a script by hand.
+    "pyarrow>=16.0.0",
+    "mysql-connector-python>=8.4.0",
+    "sqlalchemy>=2.0.0",
+    "minio>=7.2.0",
+    "dbt-core>=1.8.0",
+    "dbt-duckdb>=1.8.0",
+    "duckdb==1.5.3",  # pinned with the image and downstream readers: one warehouse file format
+    "openpyxl>=3.1.0",
+    "pyyaml>=6.0",
+    "requests>=2.31.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "sqlfluff>=3.0",
+    "pre-commit",
+    "pytest>=9.1.0",
+]
+
+[tool.pytest.ini_options]
+markers = ["network: hits the public internet; skipped unless OMEGA_TEST_NETWORK is set"]
+pythonpath = ["."]
+testpaths = ["ingestion"]
+
+[tool.uv]
+# Keep the resolver from trying to build the workspace itself as a package.
+package = false
+
+[tool.ruff.lint]
+# Pin the rule selection so CI stays deterministic across ruff releases (CI installs ruff
+# unpinned). pyflakes (F) catches real defects — undefined names, unused imports, bad
+# f-strings, redefinitions — and E9 catches syntax errors. The opinionated style rules a
+# newer ruff turns on by default (import sorting, blind-except, datetime-tz, regex-alias)
+# are intentionally out: the codebase was written against pyflakes, passes it clean, and is
+# not worth churning working code over. Tighten deliberately, not by linter drift.
+select = ["E9", "F"]

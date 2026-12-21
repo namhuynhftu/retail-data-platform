@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: stg_mysql_order_items
+    description: "Silver: one row per order line item (grain = order_id + order_item_id)."
+    columns:
+      - name: order_id
+        description: FK to stg_orders.
+        tests: [not_null]
+      - name: order_item_id
+        description: Line sequence within the order.
+        tests: [not_null]
+      - name: product_id
+        tests: [not_null]
+      - name: seller_id
+      - name: price
+      - name: freight_value
+      - name: item_total
+        description: price + freight_value.

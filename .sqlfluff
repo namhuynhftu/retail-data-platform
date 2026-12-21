@@ -1,0 +1,13 @@
+# sqlfluff for the dbt SQL. Lint selection is deliberately narrow (like ruff's E9,F): CI runs
+# `sqlfluff parse`, which fails only on SQL that cannot be parsed. Style rules would churn
+# working code; tighten deliberately, not by linter drift.
+[sqlfluff]
+dialect = duckdb
+templater = jinja
+max_line_length = 120
+large_file_skip_byte_limit = 0
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+load_macros_from_path = transform/dbt/macros
+library_path = sqlfluff_libs

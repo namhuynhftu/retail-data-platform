@@ -1,0 +1,10 @@
+version: 2
+
+models:
+  - name: stg_mysql_product_categories
+    description: "Silver: Portuguese → English product category lookup."
+    columns:
+      - name: product_category_name
+        description: Primary key (Portuguese name).
+        tests: [not_null, unique]
+      - name: product_category_name_english

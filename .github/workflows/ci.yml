@@ -1,0 +1,51 @@
+name: ci
+
+# lint -> repo boundary -> dbt build on sample data (contracts + tests) -> release on tag
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: make lint
+      - run: make check-boundaries
+
+  dbt:
+    # Every model, enforced contract and test, built against a schema-only bronze fixture
+    # (ci/bronze_schema.sql — columns and types, no rows). Proves the SQL runs and every
+    # contracted gold model still matches its declared columns and types.
+    needs: lint
+    runs-on: ubuntu-latest
+    env:
+      DUCKDB_PATH: ${{ github.workspace }}/ci/retail.duckdb   # stem must stay `retail`
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run python -c "import duckdb,os; duckdb.connect(os.environ['DUCKDB_PATH']).execute(open('ci/bronze_schema.sql').read())"
+      - name: dbt build — retail
+        working-directory: transform/dbt
+        run: uv run dbt build --project-dir . --profiles-dir ../duckdb
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: dbt
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: .github/release_notes.sh "$GITHUB_REF_NAME" > notes.md
+      - run: gh release create "$GITHUB_REF_NAME" --title "retail-data-platform $GITHUB_REF_NAME" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

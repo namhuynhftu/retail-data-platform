@@ -1,0 +1,619 @@
+# Enforced dbt model contracts. One entry per gold model the semantic layer
+# reads, so a column rename or type change fails `dbt build` here instead of
+# breaking MetricFlow downstream. Breaking a contract = major version bump.
+# Regenerate types from a built warehouse; never loosen a type to make a build pass.
+version: 2
+models:
+- name: dim_date
+  description: "Time spine for MetricFlow \u2014 dense daily series with no gaps, required to resolve\
+    \ metric_time and any cumulative metric correctly."
+  time_spine:
+    standard_granularity_column: date_day
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: date_day
+    data_type: date
+    granularity: day
+    data_tests:
+    - not_null
+    - unique
+  - name: year
+    data_type: bigint
+  - name: quarter
+    data_type: bigint
+  - name: month
+    data_type: bigint
+  - name: day
+    data_type: bigint
+  - name: day_of_week
+    data_type: bigint
+  - name: day_name
+    data_type: varchar
+  - name: month_name
+    data_type: varchar
+  - name: week_start
+    data_type: timestamp
+  - name: month_start
+    data_type: timestamp
+  - name: quarter_start
+    data_type: timestamp
+  - name: year_start
+    data_type: timestamp
+  - name: is_weekend
+    data_type: boolean
+  - name: year_month
+    data_type: varchar
+- name: fact_anomaly_event
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: anomaly_id
+    data_type: varchar
+    data_tests:
+    - not_null
+    - unique
+  - name: detected_on
+    data_type: date
+  - name: metric_name
+    data_type: varchar
+  - name: observed_value
+    data_type: double
+  - name: baseline_value
+    data_type: double
+  - name: deviation
+    data_type: double
+  - name: deviation_pct
+    data_type: double
+  - name: z_score
+    data_type: double
+  - name: method
+    data_type: varchar
+  - name: threshold_value
+    data_type: double
+  - name: severity
+    data_type: varchar
+  - name: owner
+    data_type: varchar
+  - name: direction
+    data_type: varchar
+  - name: state
+    data_type: varchar
+  - name: rule_version
+    data_type: varchar
+- name: fact_campaign_daily
+  config:
+    contract:
+      enforced: true
+  data_tests:
+  - unique:
+      column_name: campaign_id || '-' || cast(spend_date as varchar) || '-' || state
+  - not_null:
+      column_name: campaign_id || '-' || cast(spend_date as varchar) || '-' || state
+  columns:
+  - name: campaign_id
+    data_type: varchar
+  - name: campaign_name
+    data_type: varchar
+  - name: objective
+    data_type: varchar
+  - name: channel
+    data_type: varchar
+  - name: product_category
+    data_type: varchar
+  - name: state
+    data_type: varchar
+  - name: spend_date
+    data_type: date
+  - name: spend_brl
+    data_type: decimal(38,2)
+  - name: impressions
+    data_type: hugeint
+  - name: clicks
+    data_type: hugeint
+  - name: conversions
+    data_type: hugeint
+  - name: attributed_orders
+    data_type: bigint
+  - name: attributed_revenue
+    data_type: double
+  - name: new_customers
+    data_type: bigint
+  - name: ctr
+    data_type: double
+  - name: cost_per_click
+    data_type: double
+  - name: cost_per_conversion
+    data_type: double
+  - name: roas
+    data_type: double
+- name: fact_customer_rfm
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: customer_unique_id
+    data_type: varchar
+    data_tests:
+    - not_null
+    - unique
+  - name: state
+    data_type: varchar
+  - name: total_orders
+    data_type: bigint
+  - name: delivered_orders
+    data_type: bigint
+  - name: lifetime_net_revenue
+    data_type: decimal(38,2)
+  - name: first_order_at
+    data_type: timestamp
+  - name: last_order_at
+    data_type: timestamp
+  - name: recency_days
+    data_type: bigint
+  - name: loyalty_tier
+    data_type: varchar
+  - name: lifecycle_stage
+    data_type: varchar
+  - name: recency_score
+    data_type: bigint
+  - name: frequency_score
+    data_type: bigint
+  - name: monetary_score
+    data_type: bigint
+  - name: snapshot_date
+    data_type: date
+  - name: rfm_total
+    data_type: bigint
+  - name: rfm_segment
+    data_type: varchar
+  - name: is_churned
+    data_type: boolean
+- name: fact_fulfillment_order
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: shipment_id
+    data_type: varchar
+    data_tests:
+    - not_null
+    - unique
+  - name: order_id
+    data_type: varchar
+  - name: carrier_id
+    data_type: varchar
+  - name: carrier_name
+    data_type: varchar
+  - name: destination_state
+    data_type: varchar
+  - name: customer_unique_id
+    data_type: varchar
+  - name: seller_id
+    data_type: varchar
+  - name: order_ts
+    data_type: timestamp
+  - name: shipped_ts
+    data_type: timestamp
+  - name: promised_ts
+    data_type: timestamp
+  - name: delivered_ts
+    data_type: timestamp
+  - name: days_late
+    data_type: double
+  - name: delivered_late
+    data_type: boolean
+  - name: delivered_on_time
+    data_type: boolean
+  - name: delay_code
+    data_type: varchar
+  - name: delivery_days
+    data_type: bigint
+  - name: csat_score
+    data_type: integer
+  - name: is_detractor
+    data_type: boolean
+  - name: has_refund
+    data_type: boolean
+  - name: return_reason
+    data_type: varchar
+  - name: ticket_topic
+    data_type: varchar
+  - name: net_revenue
+    data_type: decimal(38,2)
+  - name: order_status
+    data_type: varchar
+- name: fact_ga4_funnel_daily
+  config:
+    contract:
+      enforced: true
+  data_tests:
+  - unique:
+      column_name: cast(event_date as varchar) || '-' || state || '-' || traffic_source || '-' || traffic_medium
+        || '-' || device_category
+  - not_null:
+      column_name: cast(event_date as varchar) || '-' || state || '-' || traffic_source || '-' || traffic_medium
+        || '-' || device_category
+  columns:
+  - name: event_date
+    data_type: date
+  - name: state
+    data_type: varchar
+  - name: traffic_source
+    data_type: varchar
+  - name: traffic_medium
+    data_type: varchar
+  - name: device_category
+    data_type: varchar
+  - name: sessions
+    data_type: bigint
+  - name: viewers
+    data_type: bigint
+  - name: adders
+    data_type: bigint
+  - name: checkouts
+    data_type: bigint
+  - name: purchases
+    data_type: bigint
+  - name: purchase_value_brl
+    data_type: decimal(38,2)
+  - name: conversion_rate
+    data_type: double
+- name: fact_geography_performance
+  config:
+    contract:
+      enforced: true
+  data_tests:
+  - unique:
+      column_name: state || '-' || cast(month_start as varchar)
+  - not_null:
+      column_name: state || '-' || cast(month_start as varchar)
+  columns:
+  - name: state
+    data_type: varchar
+  - name: month_start
+    data_type: date
+  - name: population
+    data_type: bigint
+  - name: addressable_customers
+    data_type: bigint
+  - name: market_sales_brl
+    data_type: decimal(18,2)
+  - name: competitor_density_index
+    data_type: double
+  - name: net_revenue
+    data_type: decimal(38,2)
+  - name: orders
+    data_type: bigint
+  - name: customers
+    data_type: bigint
+  - name: ad_spend
+    data_type: decimal(38,2)
+  - name: attributed_revenue
+    data_type: double
+  - name: customer_penetration
+    data_type: double
+  - name: market_share
+    data_type: double
+  - name: spend_to_revenue_ratio
+    data_type: double
+  - name: cost_to_serve_brl
+    data_type: decimal(10,2)
+  - name: serviceable_coverage
+    data_type: double
+- name: fact_inventory_recommendation
+  config:
+    contract:
+      enforced: true
+  data_tests:
+  - unique:
+      column_name: store_id || '-' || product_id
+  - not_null:
+      column_name: store_id || '-' || product_id
+  columns:
+  - name: store_id
+    data_type: varchar
+  - name: product_id
+    data_type: varchar
+  - name: snapshot_date
+    data_type: date
+  - name: on_hand_qty
+    data_type: hugeint
+  - name: avg_daily_units
+    data_type: double
+  - name: days_of_cover
+    data_type: double
+  - name: abc_class
+    data_type: varchar
+  - name: lead_time_days
+    data_type: double
+  - name: lead_time_stddev
+    data_type: double
+  - name: min_order_qty
+    data_type: integer
+  - name: case_pack_qty
+    data_type: integer
+  - name: service_level
+    data_type: double
+  - name: target_days_cover
+    data_type: integer
+  - name: z_score
+    data_type: decimal(3,2)
+  - name: lead_time_demand
+    data_type: double
+  - name: safety_stock
+    data_type: double
+  - name: reorder_point
+    data_type: double
+  - name: raw_reorder_qty
+    data_type: double
+  - name: recommended_order_qty
+    data_type: double
+  - name: needs_reorder
+    data_type: boolean
+  - name: stockout_risk
+    data_type: boolean
+- name: fact_inventory_snapshot
+  config:
+    contract:
+      enforced: true
+  data_tests:
+  - unique:
+      column_name: store_id || '-' || product_id || '-' || cast(snapshot_date as varchar)
+  - not_null:
+      column_name: store_id || '-' || product_id || '-' || cast(snapshot_date as varchar)
+  columns:
+  - name: store_id
+    data_type: varchar
+  - name: product_id
+    data_type: varchar
+  - name: snapshot_date
+    data_type: date
+  - name: on_hand_qty
+    data_type: hugeint
+  - name: avg_daily_units
+    data_type: double
+  - name: days_of_cover
+    data_type: double
+- name: fact_order_items
+  config:
+    contract:
+      enforced: true
+  data_tests:
+  - unique:
+      column_name: order_id || '-' || cast(order_item_id as varchar)
+  - not_null:
+      column_name: order_id || '-' || cast(order_item_id as varchar)
+  columns:
+  - name: order_id
+    data_type: varchar
+  - name: order_item_id
+    data_type: integer
+  - name: product_id
+    data_type: varchar
+  - name: seller_id
+    data_type: varchar
+  - name: category_english
+    data_type: varchar
+  - name: customer_unique_id
+    data_type: varchar
+  - name: customer_state
+    data_type: varchar
+  - name: order_status
+    data_type: varchar
+  - name: purchase_date
+    data_type: date
+  - name: purchase_month
+    data_type: timestamp
+  - name: quantity
+    data_type: integer
+  - name: list_price
+    data_type: decimal(12,2)
+  - name: net_unit_price
+    data_type: decimal(12,2)
+  - name: discount_amount
+    data_type: decimal(12,2)
+  - name: discount_pct
+    data_type: double
+  - name: promo_id
+    data_type: varchar
+  - name: freight_value
+    data_type: decimal(12,2)
+  - name: net_item_revenue
+    data_type: decimal(18,2)
+  - name: gross_item_revenue
+    data_type: decimal(18,2)
+  - name: unit_cost
+    data_type: decimal(12,2)
+  - name: cogs
+    data_type: decimal(18,2)
+  - name: gross_margin
+    data_type: decimal(18,2)
+- name: fact_orders
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: order_id
+    data_type: varchar
+    data_tests:
+    - not_null
+    - unique
+  - name: customer_id
+    data_type: varchar
+  - name: customer_unique_id
+    data_type: varchar
+  - name: customer_city
+    data_type: varchar
+  - name: customer_state
+    data_type: varchar
+  - name: order_status
+    data_type: varchar
+  - name: purchased_at
+    data_type: timestamp
+  - name: purchase_date
+    data_type: date
+  - name: purchase_month
+    data_type: timestamp
+  - name: approved_at
+    data_type: timestamp
+  - name: shipped_at
+    data_type: timestamp
+  - name: delivered_at
+    data_type: timestamp
+  - name: estimated_delivery_at
+    data_type: timestamp
+  - name: item_count
+    data_type: bigint
+  - name: gross_merchandise_value
+    data_type: decimal(38,2)
+  - name: total_freight
+    data_type: decimal(38,2)
+  - name: total_cogs
+    data_type: decimal(38,2)
+  - name: booked_revenue
+    data_type: decimal(38,2)
+  - name: net_revenue
+    data_type: decimal(38,2)
+  - name: refund_amount
+    data_type: decimal(38,2)
+  - name: has_refund
+    data_type: boolean
+  - name: days_late
+    data_type: double
+  - name: delivered_late
+    data_type: boolean
+  - name: delivered_on_time
+    data_type: boolean
+  - name: delivery_days
+    data_type: bigint
+  - name: csat_score
+    data_type: integer
+  - name: is_repeat_customer
+    data_type: boolean
+- name: fact_promotion_performance
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: promo_id
+    data_type: varchar
+    data_tests:
+    - not_null
+    - unique
+  - name: target_category
+    data_type: varchar
+  - name: mechanic
+    data_type: varchar
+  - name: start_date
+    data_type: date
+  - name: end_date
+    data_type: date
+  - name: discount_pct
+    data_type: double
+  - name: design_grade
+    data_type: varchar
+  - name: treatment_days
+    data_type: bigint
+  - name: control_days
+    data_type: bigint
+  - name: treatment_units
+    data_type: hugeint
+  - name: control_units
+    data_type: hugeint
+  - name: treatment_units_per_day
+    data_type: double
+  - name: control_units_per_day
+    data_type: double
+  - name: incremental_units_per_day
+    data_type: double
+  - name: unit_lift_pct
+    data_type: double
+  - name: incremental_revenue_per_day
+    data_type: double
+  - name: incremental_margin_per_day
+    data_type: double
+  - name: discount_given
+    data_type: decimal(38,2)
+  - name: incremental_margin_total
+    data_type: double
+  - name: is_margin_accretive
+    data_type: boolean
+  - name: method_version
+    data_type: varchar
+- name: fact_recommended_action
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: action_id
+    data_type: varchar
+    data_tests:
+    - not_null
+    - unique
+  - name: generated_at
+    data_type: date
+  - name: domain
+    data_type: varchar
+  - name: action_type
+    data_type: varchar
+  - name: subject
+    data_type: varchar
+  - name: evidence
+    data_type: varchar
+  - name: priority
+    data_type: varchar
+  - name: value_at_stake
+    data_type: double
+  - name: rank_in_domain
+    data_type: bigint
+  - name: status
+    data_type: varchar
+  - name: rule_version
+    data_type: varchar
+- name: fact_seller_scorecard
+  config:
+    contract:
+      enforced: true
+  data_tests:
+  - unique:
+      column_name: seller_id || '-' || cast(week_start as varchar)
+  - not_null:
+      column_name: seller_id || '-' || cast(week_start as varchar)
+  columns:
+  - name: seller_id
+    data_type: varchar
+  - name: week_start
+    data_type: timestamp
+  - name: orders
+    data_type: bigint
+  - name: net_revenue
+    data_type: decimal(38,2)
+  - name: avg_delivery_days
+    data_type: double
+  - name: on_time_rate
+    data_type: double
+  - name: avg_csat
+    data_type: double
+  - name: cancel_rate
+    data_type: double
+  - name: return_rate
+    data_type: double
+  - name: sla_tier
+    data_type: varchar
+  - name: target_on_time_rate
+    data_type: double
+  - name: max_cancel_rate
+    data_type: double
+  - name: max_return_rate
+    data_type: double
+  - name: meets_on_time_sla
+    data_type: boolean
+  - name: meets_cancel_sla
+    data_type: boolean
+  - name: meets_return_sla
+    data_type: boolean
+  - name: seller_score
+    data_type: double
