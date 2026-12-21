@@ -1,5 +1,10 @@
 # retail-data-platform
 
+[![ci](https://github.com/namhuynhftu/retail-data-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/namhuynhftu/retail-data-platform/actions/workflows/ci.yml)
+![dbt](https://img.shields.io/badge/dbt-contracted_gold-FF694B?logo=dbt&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-1.5.3-FFF000?logo=duckdb&logoColor=black)
+![Airflow](https://img.shields.io/badge/Airflow-3-017CEE?logo=apacheairflow&logoColor=white)
+
 An end-to-end analytics platform for an e-commerce retailer. Twelve source systems land in an
 S3-compatible lake (MinIO). They are loaded into a DuckDB warehouse and modeled with dbt from
 bronze to silver to **contracted gold**. Airflow 3 orchestrates the run, and the warehouse is
@@ -46,6 +51,25 @@ flowchart LR
 
 The lake partition key is `ingested_on`, never a business date: a partition named after a
 business field lets Hive partition inference silently overwrite that field.
+
+## Screenshots
+
+**Airflow 3: the `retail_pipeline` DAG.** Nothing is published unless source freshness and
+`dbt build` (tests and contracts) pass first.
+
+![Airflow DAG: validate_connections, generate_operational_delta, generate_source_systems, land_to_lake, stage_warehouse, load_warehouse, dbt_source_freshness, dbt_build, publish_warehouse](docs/images/airflow-dag.png)
+
+**dbt lineage into `fact_orders`.** Eight bronze tables from five source systems (MySQL,
+e-commerce, ERP, support, WMS) feed the order fact through silver staging models.
+
+![dbt lineage graph: bronze sources to staging models to fact_order_items and fact_orders](docs/images/dbt-lineage-fact-orders.png)
+
+**An enforced contract on a gold model.** `fact_orders` declares every column's type; `order_id`
+carries `unique` (U) and `not_null` (N) tests.
+
+![dbt docs page for fact_orders showing Contract: Enforced and typed columns](docs/images/dbt-contract-fact-orders.png)
+
+Captured from this repo's own Airflow UI and `dbt docs generate`.
 
 ## Gold marts by domain
 
